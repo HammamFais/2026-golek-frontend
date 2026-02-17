@@ -70,8 +70,8 @@ function App() {
             <nav style={{ padding: '20px', backgroundColor: '#2d3748', display: 'flex', gap: '15px', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
                 <h2 style={{ margin: 0, color: '#63b3ed', marginRight: '20px' }}>GO-LEK PENS</h2>
                 <button onClick={() => { setView('list'); setEditingRoom(null); }} style={navBtn}>Daftar Ruangan</button>
-                <button onClick={() => setView('search')} style={navBtn}>Cari (Fitur 6)</button>
-                <button onClick={() => setView('report')} style={navBtn}>Laporan (Fitur 7)</button>
+                <button onClick={() => setView('search')} style={navBtn}>Cari</button>
+                <button onClick={() => setView('report')} style={navBtn}>Laporan</button>
             </nav>
 
             <main style={{ padding: '30px', width: '100%', boxSizing: 'border-box' }}>
