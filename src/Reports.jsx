@@ -1,66 +1,66 @@
-import React, { useState, useEffect, useRef } from 'react';
-import api from './api/axiosInstance';
+import React, { useRef } from 'react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
-function Reports() {
-    const [report, setReport] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const reportRef = useRef(); // Referensi untuk area yang mau dicetak
+// Terima props roomsData dari App.tsx
+function Reports({ roomsData }) {
+    const reportRef = useRef();
 
-    useEffect(() => {
-        const fetchReport = async () => {
-            try {
-                const response = await api.get('/Rooms/report/status');
-                setReport(response.data);
-            } catch (error) {
-                console.error("Gagal ambil data, King!", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchReport();
-    }, []);
+    // Logika Statistik Lokal (Tanpa API lagi biar Real-time!)
+    const totalRooms = roomsData.length;
+    const availableRooms = roomsData.filter(r => r.status === 'Available');
+    const occupiedRooms = roomsData.filter(r => r.status === 'Occupied');
+
+    const stats = [
+        { status: 'Available', count: availableRooms.length, rooms: availableRooms.map(r => r.name) },
+        { status: 'Occupied', count: occupiedRooms.length, rooms: occupiedRooms.map(r => r.name) }
+    ];
 
     const downloadPDF = () => {
         const input = reportRef.current;
-        html2canvas(input, { backgroundColor: '#1a202c' }).then((canvas) => {
+        html2canvas(input, { backgroundColor: '#0f172a', scale: 2 }).then((canvas) => {
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const imgProps = pdf.getImageProperties(imgData);
             const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
             pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-            pdf.save("Laporan_GOLEK_PENS.pdf");
+            pdf.save("Laporan_GOLEK_PENS_Realtime.pdf");
         });
     };
 
-    if (loading) return <p style={{ padding: '20px', color: 'white' }}>Sedang memuat data...</p>;
-    if (!report) return <p style={{ padding: '20px', color: 'white' }}>Data tidak ditemukan</p>;
-
     return (
-        <div style={{ padding: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: 'white', margin: 0 }}>📊 Laporan Status Ruangan (Fitur 7)</h2>
-                <button onClick={downloadPDF} style={{ padding: '10px 20px', backgroundColor: '#63b3ed', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
-                    📥 Download PDF
-                </button>
+        <div style={{ animation: 'fadeIn 0.5s ease-out' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                <h3 style={{ margin: 0, color: '#94a3b8', fontSize: '1.1rem' }}>Statistik Ruangan</h3>
+                <button onClick={downloadPDF} style={btnDownloadSmall}>PDF</button>
             </div>
 
-            <div ref={reportRef} style={{ padding: '20px', backgroundColor: '#1a202c', borderRadius: '12px' }}>
-                <p style={{ fontSize: '18px', color: 'white', marginBottom: '20px' }}>Total: <strong>{report.totalRooms} Ruangan</strong></p>
-                <div style={{ display: 'flex', gap: '20px' }}>
-                    {report.details && report.details.map((item, index) => (
-                        <div key={index} style={{ 
-                            padding: '20px', borderRadius: '12px', minWidth: '200px',
-                            backgroundColor: item.status === 'Available' ? '#e6fffa' : '#fff5f5',
-                            color: '#1a202c', boxShadow: '0 4px 6px rgba(0,0,0,0.3)'
-                        }}>
-                            <h3 style={{ margin: '0 0 10px 0', borderBottom: '1px solid #ddd' }}>{item.status}</h3>
-                            <p style={{ fontSize: '32px', fontWeight: 'bold', margin: '10px 0' }}>{item.count} Ruangan</p>
-                            <ul style={{ paddingLeft: '20px', fontSize: '14px' }}>
-                                {item.rooms && item.rooms.map((name, i) => <li key={i}>{name}</li>)}
-                            </ul>
+            <div ref={reportRef} style={{ background: 'rgba(30, 41, 59, 0.4)', padding: '20px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {stats.map((item, index) => (
+                        <div key={index}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '8px' }}>
+                                <span style={{ color: item.status === 'Available' ? '#4ade80' : '#f87171', fontWeight: 'bold' }}>{item.status}</span>
+                                <span>{item.count}</span>
+                            </div>
+
+                            {/* Progress Bar yang bakal gerak otomatis */}
+                            <div style={{ width: '100%', height: '6px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '10px' }}>
+                                <div style={{
+                                    width: `${totalRooms > 0 ? (item.count / totalRooms) * 100 : 0}%`,
+                                    height: '100%',
+                                    backgroundColor: item.status === 'Available' ? '#4ade80' : '#f87171',
+                                    borderRadius: '10px',
+                                    transition: 'width 0.5s ease-in-out',
+                                    boxShadow: `0 0 10px ${item.status === 'Available' ? 'rgba(74, 222, 128, 0.3)' : 'rgba(248, 113, 113, 0.3)'}`
+                                }} />
+                            </div>
+
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '10px' }}>
+                                {item.rooms.map((name, i) => (
+                                    <span key={i} style={miniTag}>{name}</span>
+                                ))}
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -68,5 +68,8 @@ function Reports() {
         </div>
     );
 }
+
+const miniTag = { fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 8px', borderRadius: '5px', color: '#64748b' };
+const btnDownloadSmall = { backgroundColor: '#38bdf8', color: '#0f172a', border: 'none', padding: '4px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
 
 export default Reports;
